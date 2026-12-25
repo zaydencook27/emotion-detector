@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Downloaded models and datasets (emotion_cam.py downloads them on first run)
+models/
+fer2013/
+fer2013.csv
+archive.zip
+
+# Things the app writes while you use it
+logs/
+emotion_*.png
+game_scores.json
+comparison.md
+
+# Trained models and training output
+my_emotion_model.*
+*.onnx
+*.pt

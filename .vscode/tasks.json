@@ -1,0 +1,39 @@
+{
+    // Terminal > Run Task... (or Ctrl/Cmd+Shift+P > "Tasks: Run Task")
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Set up .venv",
+            "detail": "Create .venv and install requirements.txt",
+            "type": "shell",
+            "command": "python3 -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install -r requirements.txt",
+            "windows": {
+                "command": "py -3 -m venv .venv; if ($?) { .venv\\Scripts\\python -m pip install --upgrade pip }; if ($?) { .venv\\Scripts\\python -m pip install -r requirements.txt }"
+            },
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Install training extras",
+            "detail": "Install requirements-train.txt (PyTorch etc.) into .venv",
+            "type": "shell",
+            "command": ".venv/bin/python -m pip install -r requirements-train.txt",
+            "windows": {
+                "command": ".venv\\Scripts\\python -m pip install -r requirements-train.txt"
+            },
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run tests",
+            "detail": "Run the unit tests (no webcam or downloads needed)",
+            "type": "shell",
+            "command": ".venv/bin/python -m unittest discover -s tests -v",
+            "windows": {
+                "command": ".venv\\Scripts\\python -m unittest discover -s tests -v"
+            },
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        }
+    ]
+}

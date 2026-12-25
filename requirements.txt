@@ -1,0 +1,4 @@
+# For running the detector (emotion_cam.py)
+opencv-python>=4.8,<5   # OpenCV 5 dropped the built-in Haar face detector we fall back to
+onnxruntime>=1.17
+numpy>=1.24

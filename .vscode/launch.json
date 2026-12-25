@@ -1,0 +1,136 @@
+{
+    // Pick one of these in the Run and Debug view (Ctrl/Cmd+Shift+D), then press F5.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Webcam",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "Webcam (second camera)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "args": ["--camera", "1"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Webcam + emoji + mood log",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "args": ["--emoji", "--log", "logs/mood.csv"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Webcam + hold-that-face game",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "args": ["--game", "--emoji"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Webcam with my trained model",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "args": ["--model", "${input:modelPath}", "--emoji"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Image file",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "args": ["--image", "${input:imagePath}", "--emoji", "--out", "emotion_result.png"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Image open in editor",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "args": ["--image", "${file}", "--emoji", "--out", "emotion_result.png"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Video file",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/emotion_cam.py",
+            "args": ["--video", "${input:videoPath}", "--emoji"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Train on FER-2013",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/train_fer2013.py",
+            "args": ["--data", "${input:dataPath}", "--epochs", "${input:epochs}", "--arch", "${input:arch}"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Compare my model with FER+",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/compare_models.py",
+            "args": ["--data", "${input:dataPath}", "--model", "${input:modelPath}", "--out", "comparison.md"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "modelPath",
+            "type": "promptString",
+            "description": "Path to your trained .onnx (its .json must sit beside it)",
+            "default": "my_emotion_model.onnx"
+        },
+        {
+            "id": "imagePath",
+            "type": "promptString",
+            "description": "Path to a photo (relative to this folder or absolute)",
+            "default": "group_photo.jpg"
+        },
+        {
+            "id": "videoPath",
+            "type": "promptString",
+            "description": "Path to a video file (relative to this folder or absolute)",
+            "default": "clip.mp4"
+        },
+        {
+            "id": "dataPath",
+            "type": "promptString",
+            "description": "FER-2013 folder (with train/ and test/) or fer2013.csv",
+            "default": "fer2013"
+        },
+        {
+            "id": "epochs",
+            "type": "pickString",
+            "description": "How many epochs? (2 is a quick smoke test)",
+            "options": ["2", "10", "40"],
+            "default": "40"
+        },
+        {
+            "id": "arch",
+            "type": "pickString",
+            "description": "Which model? cnn is faster, resnet is stronger",
+            "options": ["cnn", "resnet"],
+            "default": "cnn"
+        }
+    ]
+}

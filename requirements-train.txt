@@ -1,0 +1,4 @@
+# Extra packages for train_fer2013.py (on top of requirements.txt)
+torch>=2.2
+pillow>=10
+onnx>=1.15         # needed by the ONNX exporter on PyTorch 2.2/2.3

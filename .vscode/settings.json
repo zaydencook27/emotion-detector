@@ -1,0 +1,15 @@
+{
+    // Use the project's own virtual environment (created by the "Set up .venv" task).
+    // On Windows the Python extension finds .venv\Scripts\python.exe by itself.
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "files.exclude": {
+        "**/__pycache__": true
+    },
+    "files.watcherExclude": {
+        "**/.venv/**": true,
+        "**/fer2013/**": true,
+        "**/models/**": true,
+        "**/logs/**": true
+    }
+}
