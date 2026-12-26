@@ -2,7 +2,7 @@
 
 Point your webcam at yourself (or a few friends) and a desktop window draws a box around every face with its emotion, a confidence score, and a bar chart of all 7 emotions: happy, sad, angry, surprised, fear, disgust, neutral.
 
-It works straight away with a pretrained model. On top of the live detection you can:
+There are two ways to use it: the **desktop app** (`python app.py`, or double-click `Emotion Detector.bat` on Windows) puts everything below in one window with tabs, and the **command-line app** (`python emotion_cam.py`) opens one camera window with keyboard shortcuts. Both work straight away with a pretrained model. On top of the live detection you can:
 
 - **Stick a cartoon emoji on each face** instead of only a box (`--emoji`, key `e`).
 - **Log your moods**: a live 30-second timeline in the window, and when you stop, a CSV file plus a self-contained HTML report with an emotion timeline and per-face summary (`--log`, key `l`).
@@ -22,7 +22,12 @@ It works straight away with a pretrained model. On top of the live detection you
 | `train_fer2013.py` | Trains your own model on FER-2013 with PyTorch and exports it for the app. |
 | `compare_models.py` | Scores your model and FER+ on the same FER-2013 test faces and prints a table. |
 | `fer2013_data.py` | Shared FER-2013 loader (folder layout or `fer2013.csv`). |
-| `tests/` | Unit tests for the tracker, drawing, mood log, game, training, comparison and app. |
+| `app.py` | The desktop app window (Tkinter, dark theme): Home, Live, Files, Mood log, Game, Train, Compare and Settings tabs. Start it with `python app.py`. |
+| `app_live.py`, `app_files.py`, `app_mood.py`, `app_game.py`, `app_train.py`, `app_settings.py` | One module per tab (Train and Compare share `app_train.py`). They build the pages and drive the worker. |
+| `app_session.py` | The background worker behind the Live tab and the Files video player: loads the model, reads frames, draws, records mood logs, plays the game and saves screenshots. It has no Tkinter in it, so it is easy to test. |
+| `app_theme.py`, `app_store.py`, `app_tasks.py` | Dark colours, fonts and widgets (`app_theme.py`); the `saves/` folder, settings file, image reading and saved sessions (`app_store.py`); background training, compare and photo jobs plus the form checks (`app_tasks.py`). |
+| `Emotion Detector.bat` | Windows launcher: double-click it to set up and open the desktop app. |
+| `tests/` | Unit tests for the tracker, drawing, mood log, game, training, comparison, the command-line app and the desktop app. |
 | `requirements.txt` | What the app needs. `requirements-train.txt` adds what training and comparing need. |
 | `.vscode/` | Run configurations, setup tasks and settings for VS Code (see below). |
 
@@ -37,7 +42,61 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## Run it
+## Desktop app (window)
+
+`app.py` is a dark desktop window that brings everything in this project together. It uses Tkinter (built into Python on Windows and macOS) and needs the packages in `requirements.txt`.
+
+**Windows: the easy way.** Double-click **`Emotion Detector.bat`** in the `emotion-detector` folder. The first time, it creates a private Python environment in `.venv`, installs the packages and opens the app. That first run takes a minute or two and needs internet. After that, double-clicking the file opens the app right away. If something goes wrong, the black window stays open and tells you why.
+
+**Any system, from a terminal:**
+
+```bash
+cd emotion-detector
+python -m venv .venv
+.venv\Scripts\activate             # Windows;   macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+On Linux, Tkinter is sometimes missing from Python. Install it once with `sudo apt install python3-tk` (Debian/Ubuntu) or `sudo dnf install python3-tkinter` (Fedora).
+
+The tabs run across the top of the window:
+
+| Tab | What you can do there |
+|---|---|
+| Home | The starting page. Press **Start camera** to open the live view with the current camera and model (use **Change** or **Settings** to pick another camera), or open a photo or a video. It also shows the camera, detector and model in use, how many sessions you have saved, your best game score, and an **Open saves folder** button. |
+| Live | The webcam with every option from the command-line app: **Start camera**, **Screenshot**, **Start recording** / **Stop and save** (writes the CSV and the HTML report), **Open report**, checkboxes for the emoji, bar charts, mood timeline and mirror, a **Smoothing** slider, and the hold-that-face game (**Start game** / **Stop game**). The camera runs in a background thread, so the buttons and sliders react at once. |
+| Files | **Open photo...**: the photo is processed, saved to `saves/photo_<name>_<date>_<time>.png` and shown with its labels, emoji and bars; tick or untick emoji and bars to draw it again. **Open video...**: Play video, Pause / Resume, Stop, Screenshot, Open report, and tick **Save a mood log for this video** to get the CSV and HTML report. Videos play at their own speed. |
+| Mood log | Every saved session in `saves/`, newest first. Select one to see its dominant emotion, faces, recorded time, emotion bars and a line per face, and open the HTML report or the CSV. **Start a recording** jumps to the Live tab and starts a camera session with the log on. |
+| Game | Your best score and a **Play now** button that jumps to the Live tab and opens the camera in game mode. |
+| Train | Train a model on FER-2013 without typing commands: pick the data folder (or CSV), the model type, epochs, batch size and so on, press **Start training** and watch the log. **Stop** cancels the run. When it finishes, **Use this model** makes the app use your new model (and offers it on the Compare tab). If PyTorch, onnx or Pillow are missing, a button installs them. |
+| Compare | Compare your model with FER+ on the same test faces, watch the log and press **Open comparison** for the Markdown table. |
+| Settings | Camera number, face detector (YuNet or Haar), smallest face size, model file (empty = pretrained FER+, **Use pretrained FER+** clears it), and the `saves/` location. **Save settings** applies them; **Reset to defaults** puts everything back. |
+
+**One place for your files: `saves/`.** Everything the desktop app writes lands in the `saves/` folder inside the project:
+
+| File in `saves/` | What it is |
+|---|---|
+| `mood_<date>-<time>.csv` and `.html` | Mood logs and their reports |
+| `emotion_<date>_<time>.png` | Screenshots from the Live tab |
+| `photo_<name>_<date>_<time>.png` | Processed photos from the Files tab |
+| `game_scores.json` | Your best game score |
+| `settings.json` | Your settings (saved by itself whenever you change something) |
+| `comparison.md` | The last Compare table, if you save it there |
+| `error.log` | Only written if something went wrong inside the window |
+
+The **Open saves folder** button on the Home tab opens it in File Explorer (or Finder on macOS). `saves/` is in `.gitignore`, so your recordings are not uploaded with the code.
+
+Good to know:
+
+- The desktop app and the command-line app use the same engine and the same models (`models/`), so a model you train works in both. The command-line app is unchanged and still works on its own.
+- The emoji, bar chart and timeline checkboxes are shared by the Live and Files tabs: changing one in either tab changes it in both and saves it in `settings.json`.
+- After you change the camera, detector, face size or model in Settings, stop and start the camera on the Live tab to load it.
+- The first time a camera or a video starts, the FER+ model is downloaded into `models/` (about 34 MB) if it is not there yet. After that it works offline.
+- The Train and Compare tabs run `train_fer2013.py` and `compare_models.py` as a separate process, exactly like the commands further down. You can keep using the other tabs while they run.
+- Closing the window stops the camera and any running training; it asks first if a training or comparison job is still running.
+
+## Run the command-line app
 
 ```bash
 python emotion_cam.py
@@ -122,6 +181,7 @@ The `.vscode/` folder makes this a ready-to-go VS Code project.
 
 | Configuration | What it runs |
 |---|---|
+| Desktop app (window) | `app.py`: the whole desktop app with tabs |
 | Webcam | `emotion_cam.py` on camera 0 |
 | Webcam (second camera) | `--camera 1` |
 | Webcam + emoji + mood log | `--emoji --log logs/mood.csv` |
@@ -133,7 +193,7 @@ The `.vscode/` folder makes this a ready-to-go VS Code project.
 | Train on FER-2013 | `train_fer2013.py`, asks for the data path, epochs and `cnn` or `resnet` |
 | Compare my model with FER+ | `compare_models.py`, asks for the data path and your model; saves `comparison.md` |
 
-Because these run under the debugger, breakpoints work: try one inside `EmotionModel.predict`, `FaceTracker.update` or `HoldThatFaceGame.update` to watch what happens. Press `q` in the video window (not the VS Code terminal) to quit, or Shift+F5 to stop.
+Because these run under the debugger, breakpoints work: try one inside `EmotionModel.predict`, `FaceTracker.update` or `HoldThatFaceGame.update` to watch what happens. Press `q` in the command-line camera window (not the VS Code terminal) to quit, close the desktop window, or press Shift+F5 to stop.
 
 **macOS camera permission:** the camera is requested by VS Code, not by Python. The first time, macOS should ask; if it doesn't (or you clicked Don't Allow), go to System Settings > Privacy & Security > Camera, turn on Visual Studio Code, then quit and reopen VS Code.
 
@@ -143,6 +203,8 @@ Because these run under the debugger, breakpoints work: try one inside `EmotionM
 2. Install the training extras: `pip install -r requirements-train.txt`
 3. Train: `python train_fer2013.py --data fer2013`
 4. Run the app with it: `python emotion_cam.py --model my_emotion_model.onnx`
+
+The desktop app's **Train** tab does steps 2 to 4 for you: pick the data folder, press **Start training**, then **Use this model** when it finishes.
 
 Training writes three files: `my_emotion_model.onnx` (the model), `my_emotion_model.json` (its label list and input size, which the app needs beside the `.onnx`) and `my_emotion_model.pt` (the best weights plus a little training state).
 
@@ -185,6 +247,8 @@ Download `my_emotion_model.onnx` and `my_emotion_model.json` and put them next t
 
 `compare_models.py` scores the pretrained FER+ model and your model on the same FER-2013 test faces and prints an overall table (accuracy and macro F1) plus how often each emotion is recognised (recall). It needs `requirements.txt` and `pillow` from `requirements-train.txt`; PyTorch is not needed.
 
+The desktop app's **Compare** tab runs the same script for you.
+
 ```bash
 python compare_models.py --data fer2013 --model my_emotion_model.onnx
 python compare_models.py --data fer2013 --model my_emotion_model.onnx --limit 500   # quick check
@@ -202,7 +266,9 @@ pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-It checks the face tracker, label/bar/emoji drawing (including that the bar chart always stays inside the frame), the mood log and HTML report, the game rules and score file, the FER-2013 loaders, ONNX export compatibility, and the app's key handling on a small generated video. Tests that need PyTorch and Pillow are skipped automatically when `requirements-train.txt` is not installed. To run everything, install `requirements-train.txt` first.
+It checks the face tracker, label/bar/emoji drawing (including that the bar chart always stays inside the frame), the mood log and HTML report, the game rules and score file, the FER-2013 loaders, ONNX export compatibility, the command-line app's key handling on a small generated video, and the desktop app: `saves/` paths and settings, the form checks, the background jobs, the Live/Files worker (with a fake camera, model and detector) and the window itself (`tests/test_app_window.py`).
+
+Tests that need PyTorch are skipped automatically when `requirements-train.txt` is not installed. The window tests need Tkinter and a display and are skipped on a machine without them (or run with `xvfb-run` on a server). To run everything, install `requirements-train.txt` first.
 
 ## How it works
 
@@ -236,9 +302,16 @@ The key loop in `run_stream` then feeds the tracked faces to `MoodLog` (which sa
 - **Model download fails:** the error lists the URLs. Download the file by hand and put it in `models/` with the name shown.
 - **"Can't find model file" / "Can't find ...json":** `--model` needs both `your_model.onnx` and `your_model.json` beside each other.
 - **No mood log was written:** a session with no detected faces saves nothing; check that the app sees a face (`faces: 1` in the bottom line). A failed log write prints the reason instead of crashing.
-- **A weird game score:** delete `game_scores.json` (or use `--scores`) to start again; a damaged score file simply counts as zero.
+- **A weird game score:** delete `game_scores.json` (in `saves/` for the desktop app; or use `--scores`) to start again; a damaged score file simply counts as zero.
 - **`AttributeError: CascadeClassifier`:** you have OpenCV 5, which removed the Haar detector. Run `pip install "opencv-python<5"`.
 - **The game feels too hard:** try more smoothing (`+`), a brighter room, bigger or more obvious expressions, and face the camera straight on. Keep the target face steady for a full second.
+- **Desktop app: `No module named tkinter`:** Tkinter is missing. On Linux run `sudo apt install python3-tk` (Debian/Ubuntu) or `sudo dnf install python3-tkinter` (Fedora). On Windows and macOS, reinstall Python from python.org and keep the "tcl/tk and IDLE" option ticked.
+- **Desktop app: `No module named PIL` (or `cv2`, `onnxruntime`):** the packages are missing. Run `pip install -r requirements.txt` with the same Python that starts the app, or close the app and run `Emotion Detector.bat` again.
+- **`Emotion Detector.bat` says "Python was not found":** install Python 3.10 or newer from python.org and tick "Add python.exe to PATH" in the installer, then run the file again.
+- **The desktop app does not use my new model:** pick it in Settings (or press **Use this model** on the Train tab), then stop and start the camera. Your model needs its `.json` file in the same folder as the `.onnx`.
+- **Train or Compare tab says packages are missing:** press **Install training packages** in the yellow banner, or run `pip install -r requirements-train.txt` in the project folder.
+- **Where are my files?** Everything the desktop app saves goes in `saves/` inside the project folder. Use **Open saves folder** on the Home tab (or the Mood log tab) to find it.
+- **Live tab: "Could not open camera 0":** close other apps that use the camera, or pick another camera number in Settings and start the camera again.
 
 ## Ideas to try next
 
