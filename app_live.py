@@ -323,7 +323,7 @@ class LiveTab(ttk.Frame):
         snap = session.snapshot()
         hud = snap.get("hud") or ""
         if hud:
-            self.hud_label.configure(text=("Recording  |  " if hud and snap.get("recording") else "") + hud)
+            self.hud_label.configure(text=("Recording  |  " if snap.get("recording") else "") + hud)
         if snap.get("game_active"):
             self.game_btn.configure(text="Stop game")
             self.best_label.configure(text=f"Best score: {snap.get('best', 0)}")
