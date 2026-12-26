@@ -1,4 +1,5 @@
-# For running the detector (emotion_cam.py)
+# For running the detector (emotion_cam.py) and the desktop app (app.py)
 opencv-python>=4.8,<5   # OpenCV 5 dropped the built-in Haar face detector we fall back to
 onnxruntime>=1.17
 numpy>=1.24
+pillow>=10              # pictures in the desktop window (Tkinter alone cannot read JPG or PNG)

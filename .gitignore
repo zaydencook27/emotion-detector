@@ -13,6 +13,7 @@ archive.zip
 
 # Things the app writes while you use it
 logs/
+saves/
 emotion_*.png
 game_scores.json
 comparison.md

@@ -10,6 +10,7 @@
         "**/.venv/**": true,
         "**/fer2013/**": true,
         "**/models/**": true,
-        "**/logs/**": true
+        "**/logs/**": true,
+        "**/saves/**": true
     }
 }
